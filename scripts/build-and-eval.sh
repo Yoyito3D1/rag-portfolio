@@ -4,6 +4,7 @@
 #   2. rebuild worker/src/index.json, only if the Markdown or the embedding model changed
 #   3. wait until the local Worker serves that index
 #   4. run the end-to-end eval; a failure fails the script (CI then refuses to deploy)
+#   5. refresh docs/recorded.json, the page's fallback when the Worker can't be reached
 #
 # Works locally (Git Bash / macOS / Linux, after `npx wrangler login`) and in CI, where
 # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID authenticate the Workers AI calls.
@@ -75,3 +76,7 @@ wait_for "wrangler dev to start" curl -fsS -m 10 "$API/api/index"
 wait_for "the Worker to load the new index" served_index_is_current
 
 "$PY" -m eval.run_eval --api "$API"
+
+# Only after the eval passed: refresh the recorded answers the page falls back to when the Worker
+# can't be reached (only if the index or the example questions changed).
+"$PY" -m ingest.recording --if-stale --api "$API"

@@ -82,14 +82,15 @@ jobs:
       # so a corpus or prompt change that makes the RAG wrong never reaches the live demo.
       - name: Rebuild index if stale, then run the eval
         run: scripts/build-and-eval.sh
-      - name: Commit the rebuilt index
+      - name: Commit the rebuilt index and recorded answers
         run: |
-          if git diff --quiet -- worker/src/index.json; then
-            echo "Index unchanged."
+          git add worker/src/index.json docs/recorded.json
+          if git diff --cached --quiet; then
+            echo "Index and recording unchanged."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Rebuild index from data/profile" -- worker/src/index.json
+            git commit -m "Rebuild index and recorded answers from data/profile"
             git push
           fi
       - name: Deploy

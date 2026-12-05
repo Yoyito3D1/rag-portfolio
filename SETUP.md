@@ -123,5 +123,10 @@ permissions from step 4.
 the URL that `wrangler deploy` printed in the Actions log. Fix it, run `python -m ingest.persona`,
 and push.
 
+**The page shows "Recorded run" instead of live answers.** It could not reach the Worker (a
+network that blocks Cloudflare, or the free daily quota used up) and is replaying the answers
+recorded at the last successful deploy. Live answers come back on their own once the Worker is
+reachable.
+
 **Questions return "Origin not allowed".** `siteUrl` in `persona.json` does not match the address
 of your page.

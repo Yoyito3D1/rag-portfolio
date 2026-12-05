@@ -6,6 +6,7 @@ Public portfolio project: a from-scratch RAG that answers questions about Jon, p
 - `worker/` (TypeScript, Cloudflare Worker): `/api/index` (corpus without vectors), `/api/ask` (full trace). Pure logic lives in `src/rag.ts`.
 - `docs/` (plain HTML/CSS/JS, GitHub Pages from /docs): renders the trace. No framework, no build step.
 - `SETUP.md` + `python -m ingest.start_fresh`: how someone else turns a copy into their own page (sample profile in `data/example/`). Keep code persona-neutral; test fixtures use the fictional Alex.
+- `docs/recorded.json`: real answers to the persona's example questions, written by `python -m ingest.recording` after the eval passes; the page replays them when the Worker is unreachable. Never edit it by hand.
 - `eval/`: end-to-end questions; answerable ones must be retrieved AND cited, unanswerable ones must not cite.
 
 Rules

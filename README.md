@@ -52,6 +52,10 @@ building are written by hand, and everything runs on free tiers.
   "I don't know". The prompt forbids it, and the eval checks it.
 - **€0 to run.** GitHub Pages + the Cloudflare Workers free plan (10,000 AI "neurons"/day; one
   question costs ~5). On the free plan, hitting the limit just returns an error, never a bill.
+- **A demo that still works when the backend can't be reached.** Some networks block Cloudflare,
+  and the free quota can run out. After each passing eval, the answers to the example questions are
+  recorded to [`docs/recorded.json`](docs/recorded.json); if the Worker doesn't respond, the page
+  replays those, labelled as a recorded run with its date.
 - **Abuse protection.** 5 questions/minute per IP, CORS limited to the site, 300-character questions,
   and the question is treated as untrusted input in the prompt.
 
@@ -96,7 +100,7 @@ tests pass ─▶ index stale? ─yes─▶ re-embed data/profile/ ─┐
                  └──────────────────────────────▶ eval (every question) ─fail─▶ stop, nothing deployed
                                                           │ pass
                                                           ▼
-                                     commit rebuilt index.json ─▶ wrangler deploy
+                                     commit index.json + recorded.json ─▶ wrangler deploy
 ```
 
 [`scripts/build-and-eval.sh`](scripts/build-and-eval.sh) does the middle part, and you can run it

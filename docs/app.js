@@ -9,12 +9,19 @@ const API = LOCAL ? "http://127.0.0.1:8787" : document.querySelector('meta[name=
 const PALETTE = ["#2f5bea", "#e59a1d", "#1a9e77", "#c2408d", "#7a5af5", "#d1495b", "#3a8fb7", "#8a8f2a"];
 const MAP = { width: 600, height: 380, pad: 28 };
 const OFFLINE = "The demo backend is not reachable right now. Please try again in a few minutes.";
+// When the Worker can't be reached (a network that blocks Cloudflare, the free daily quota used up),
+// the page falls back to real answers recorded ahead of time, served by GitHub Pages next to it.
+const RECORDED_URL = "recorded.json";
+const RECORDED_NOTE = "Live answers are unavailable right now, so this is a recorded run. Pick another example question, or try again later.";
+const PICK_AN_EXAMPLE = "Live answers are unavailable right now. Pick one of the example questions to see a recorded run.";
 
 const $ = (id) => document.getElementById(id);
 const svgNS = "http://www.w3.org/2000/svg";
 
 let corpus = null; // { chunks: [{ id, source, heading, text, xy }] }
 let groupColor = new Map();
+let recording; // undefined: not loaded yet, null: not available, else { recordedAt, corpus, traces }
+let usingRecording = false;
 
 init();
 
@@ -33,25 +40,58 @@ async function init() {
   renderVector(null);
 
   try {
-    const response = await fetch(`${API}/api/index`);
+    // A blocked network can hang for a long time before failing: give up after 8 s.
+    const response = await fetch(`${API}/api/index`, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    corpus = await response.json();
-    groupColor = new Map(groups(corpus.chunks).map((g, i) => [g, PALETTE[i % PALETTE.length]]));
-    $("chunk-count").textContent = corpus.chunks.length;
-    $("dims").textContent = corpus.dimensions;
-    renderLegend();
-    renderMap(null);
+    useCorpus(await response.json());
   } catch (error) {
-    setStatus(OFFLINE, true);
     console.error(error);
+    const recorded = await loadRecording();
+    if (recorded) {
+      useCorpus(recorded.corpus);
+      usingRecording = true;
+      setStatus(PICK_AN_EXAMPLE);
+    } else {
+      setStatus(OFFLINE, true);
+    }
   }
+}
+
+function useCorpus(next) {
+  corpus = next;
+  groupColor = new Map(groups(corpus.chunks).map((g, i) => [g, PALETTE[i % PALETTE.length]]));
+  $("chunk-count").textContent = corpus.chunks.length;
+  $("dims").textContent = corpus.dimensions;
+  renderLegend();
+  renderMap(null);
+}
+
+async function loadRecording() {
+  if (recording === undefined) {
+    recording = await fetch(RECORDED_URL, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+  }
+  return recording;
+}
+
+/** Show the recorded run for this question, if there is one. Returns false if there isn't. */
+async function showRecorded(question) {
+  const recorded = await loadRecording();
+  const trace = recorded?.traces[question];
+  if (!trace) return false;
+  if (corpus !== recorded.corpus) useCorpus(recorded.corpus); // the trace's passage ids refer to it
+  usingRecording = true;
+  renderTrace(trace, recorded.recordedAt);
+  setStatus(RECORDED_NOTE);
+  return true;
 }
 
 async function ask(rawQuestion) {
   const question = rawQuestion.trim();
   if (!question) return;
-  if (!corpus) {
-    setStatus(OFFLINE, true);
+  if (usingRecording || !corpus) {
+    if (!(await showRecorded(question))) setStatus(recording ? PICK_AN_EXAMPLE : OFFLINE, !recording);
     return;
   }
   setBusy(true);
@@ -62,6 +102,8 @@ async function ask(rawQuestion) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
     }).catch(() => null); // network failure, blocked request, offline…
+    // Unreachable, or the AI failed (5xx, e.g. quota used up): show a recorded run if there is one.
+    if ((!response || response.status >= 500) && (await showRecorded(question))) return;
     if (!response) throw new Error(OFFLINE);
     const trace = await response.json().catch(() => null); // e.g. an HTML error page
     if (!response.ok || !trace) throw new Error(friendlyError(response.status, trace));
@@ -83,7 +125,7 @@ function friendlyError(status, body) {
   return "The AI didn't answer this time (the free daily quota may be used up). Please try again later.";
 }
 
-function renderTrace(trace) {
+function renderTrace(trace, recordedAt = null) {
   const byId = new Map(corpus.chunks.map((c) => [c.id, c]));
   const hits = trace.retrieval.hits.map((h) => ({ ...h, chunk: byId.get(h.id) }));
 
@@ -91,7 +133,8 @@ function renderTrace(trace) {
   $("answer-card").hidden = false;
   renderAnswer(trace.generation.answer, hits);
   const tokens = trace.generation.usage?.total_tokens;
-  $("answer-meta").textContent = `${trace.generation.model}${tokens ? ` · ${tokens} tokens` : ""} · ${trace.generation.ms} ms`;
+  const recordedOn = recordedAt ? `Recorded run, ${new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · ` : "";
+  $("answer-meta").textContent = `${recordedOn}${trace.generation.model}${tokens ? ` · ${tokens} tokens` : ""} · ${trace.generation.ms} ms`;
 
   // 1. Embed
   renderVector(trace.embedding.preview);
