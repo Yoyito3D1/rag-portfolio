@@ -13,4 +13,4 @@ Rules
 - Same embedding model at ingest and query time; rebuild the index after changing it or `data/profile/`.
 - `data/profile/` is published: no phone, address, salary or client-confidential info.
 - Must stay on free tiers. Keep the rate limit, CORS allowlist and question length cap.
-- After changing `wrangler.jsonc`, run `npm run types` (never hand-write `Env`).
+- After changing `wrangler.jsonc`, run `npm run types` (never hand-write `Env`; CI fails if the committed types are stale).

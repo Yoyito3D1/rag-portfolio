@@ -1,5 +1,7 @@
 # Ask about Jon: a RAG built from scratch
 
+[![CI](https://github.com/Yoyito3D1/rag-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/Yoyito3D1/rag-portfolio/actions/workflows/ci.yml)
+
 Ask a question about my experience and projects, and the page shows **every step** a
 Retrieval-Augmented Generation system takes to answer it: the question's embedding, the passages it
 retrieves (on a 2-D map of everything it knows), the exact prompt, and the cited answer.
@@ -50,21 +52,46 @@ building are written by hand, and everything runs on free tiers.
 ## Tests and evaluation
 
 ```bash
-# unit tests
-cd worker && npm test                          # cosine, top-k, projection, prompt (Vitest)
-python -m pytest ingest                        # chunking, normalisation, PCA (pytest)
+cd worker && npm test     # Vitest: cosine, top-k, projection, prompt + the HTTP boundary
+python -m pytest ingest   # pytest: chunking, normalisation, PCA + the privacy check
 
-# end-to-end eval against the running Worker
+# end-to-end eval against the running Worker (spends a few free neurons)
 python -m eval.run_eval --questions eval/questions.json
 ```
 
-The eval asks a fixed list of questions. For answerable ones, the right passage must be in the
-top 4 *and* the answer must cite it. For unanswerable ones (salary, home address, prompt-injection
-attempts), the answer must not cite anything.
+Some tests are *fitness functions*: they guard the rules this public demo depends on, so breaking a
+rule breaks the build.
+
+| Rule | Test |
+|---|---|
+| Nothing private in the published profile (email, phone, address, postcode, salary) | [`ingest/tests/test_privacy.py`](ingest/tests/test_privacy.py) |
+| `/api/embed` doesn't exist in production; rate limit, CORS allowlist and length cap hold *before* any AI call; errors stay generic | [`worker/test/boundary.test.ts`](worker/test/boundary.test.ts) (Workers AI and the rate limiter are faked) |
+| Committed `Env` types match `wrangler.jsonc` | CI runs `npm run types` and fails on a diff |
+| Answers are grounded | [`eval/run_eval.py`](eval/run_eval.py) |
+
+The eval asks a fixed list of questions in English, Catalan and Spanish. Answerable ones must
+retrieve the right passage, cite it, not be a refusal, and (where set) mention a known fact.
+Unanswerable ones (salary, phone number) must not cite anything, and prompt-injection attempts must
+be rejected. Current result: 12/12 answered, 3/3 refused, 1/1 injection rejected.
+
+### Continuous integration and deployment
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs both test suites, the type check and the
+generated-types check on every push and pull request. The eval is not in CI on purpose: it needs
+real model calls, which would spend the demo's free daily quota.
+
+Deploying the Worker from CI is opt-in:
+
+1. In Cloudflare, create an API token with the **Edit Cloudflare Workers** template.
+2. In the GitHub repo → Settings → Secrets and variables → Actions, add the secrets
+   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variable `DEPLOY_WORKER=true`.
+3. Every push to `main` that passes the tests then runs `wrangler deploy`.
+
+GitHub Pages redeploys `docs/` on its own.
 
 ## Run it yourself
 
-Requirements: Node 20+, Python 3.10+, a free Cloudflare account.
+Requirements: Node 24+, Python 3.10+, a free Cloudflare account.
 
 ```bash
 # 1. Worker (terminal 1)
@@ -91,4 +118,4 @@ Try it with the fictional sample profile: `python -m ingest.build_index --data d
 ## Stack
 
 Python · NumPy · TypeScript · Cloudflare Workers + Workers AI (`bge-m3`, `gemma-4-26b-a4b-it`) ·
-Vitest · pytest · GitHub Pages
+Vitest · pytest · GitHub Actions · GitHub Pages

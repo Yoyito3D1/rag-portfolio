@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  worker:
+    name: Worker (TypeScript)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - name: Generated Env types match wrangler.jsonc
+        run: npm run types && git diff --exit-code worker-configuration.d.ts
+      - run: npm run check
+      - run: npm test
+
+  ingest:
+    name: Ingest (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Unit tests + privacy check on data/profile
+        run: python -m pytest -q ingest
+
+  deploy:
+    name: Deploy Worker
+    # Opt-in: set the repository variable DEPLOY_WORKER=true and the secrets
+    # CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see README → "Continuous deployment").
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_WORKER == 'true'
+    needs: [worker, ingest]
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

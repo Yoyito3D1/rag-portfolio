@@ -12,36 +12,39 @@ const MAX_EMBED_BATCH = 100; // bge-m3 accepts at most 100 texts per call
 interface DevEnv {
   DEV_MODE?: string;
 }
-type WorkerEnv = Env & DevEnv;
+export type WorkerEnv = Env & DevEnv;
 
 export default {
-  async fetch(request, env): Promise<Response> {
-    const origin = request.headers.get("Origin");
-    const cors = corsHeaders(origin, env);
-    const { pathname } = new URL(request.url);
-
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-
-    try {
-      if (pathname === "/api/index" && request.method === "GET") {
-        return json(publicIndex(), 200, cors, "public, max-age=300");
-      }
-      if (pathname === "/api/ask" && request.method === "POST") {
-        if (origin && !cors.has("Access-Control-Allow-Origin")) {
-          return json({ error: "Origin not allowed" }, 403, cors);
-        }
-        return await ask(request, env, cors);
-      }
-      if (pathname === "/api/embed" && request.method === "POST" && env.DEV_MODE === "true") {
-        return await embedForIngest(request, env);
-      }
-      return json({ error: "Not found" }, 404, cors);
-    } catch (error) {
-      console.error(JSON.stringify({ message: "request failed", pathname, error: String(error) }));
-      return json({ error: "Something went wrong. The free daily AI quota may be used up; try again tomorrow." }, 500, cors);
-    }
-  },
+  fetch: (request, env) => handle(request, env),
 } satisfies ExportedHandler<WorkerEnv>;
+
+/** The whole HTTP surface. Exported so test/boundary.test.ts can exercise it with a fake env. */
+export async function handle(request: Request, env: WorkerEnv): Promise<Response> {
+  const origin = request.headers.get("Origin");
+  const cors = corsHeaders(origin, env);
+  const { pathname } = new URL(request.url);
+
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+
+  try {
+    if (pathname === "/api/index" && request.method === "GET") {
+      return json(publicIndex(), 200, cors, "public, max-age=300");
+    }
+    if (pathname === "/api/ask" && request.method === "POST") {
+      if (origin && !cors.has("Access-Control-Allow-Origin")) {
+        return json({ error: "Origin not allowed" }, 403, cors);
+      }
+      return await ask(request, env, cors);
+    }
+    if (pathname === "/api/embed" && request.method === "POST" && env.DEV_MODE === "true") {
+      return await embedForIngest(request, env);
+    }
+    return json({ error: "Not found" }, 404, cors);
+  } catch (error) {
+    console.error(JSON.stringify({ message: "request failed", pathname, error: String(error) }));
+    return json({ error: "Something went wrong. The free daily AI quota may be used up; try again tomorrow." }, 500, cors);
+  }
+}
 
 /** The corpus without the 1024-number vectors, for drawing the map before any question is asked. */
 function publicIndex() {
