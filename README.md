@@ -61,8 +61,8 @@ building are written by hand, and everything runs on free tiers.
 cd worker && npm test     # Vitest: cosine, top-k, projection, prompt + the HTTP boundary
 python -m pytest ingest   # pytest: chunking, normalisation, PCA + the privacy and public-repo checks
 
-# end-to-end eval against the running Worker (spends a few free neurons)
-python -m eval.run_eval --questions eval/questions.json
+# rebuild the index if data/profile/ changed, then the end-to-end eval (spends a few free neurons)
+scripts/build-and-eval.sh
 ```
 
 Some tests are *fitness functions*: they guard the rules this public demo depends on, so breaking a
@@ -79,20 +79,39 @@ rule breaks the build.
 The eval asks a fixed list of questions in English, Catalan and Spanish. Answerable ones must
 retrieve the right passage, cite it, not be a refusal, and (where set) mention a known fact.
 Unanswerable ones (salary, phone number) must not cite anything, and prompt-injection attempts must
-be rejected. Current result: 12/12 answered, 3/3 refused, 1/1 injection rejected.
+be rejected. Current result: 11/11 answered, 4/4 refused, 1/1 injection rejected.
 
 ### Continuous integration and deployment
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs both test suites, the type check and the
-generated-types check on every push and pull request. The eval is not in CI on purpose: it needs
-real model calls, which would spend the demo's free daily quota.
+generated-types check on every push and pull request. Those need no Cloudflare account.
 
-Deploying the Worker from CI is opt-in:
+On `main`, an opt-in deploy job turns "edit a Markdown file and push" into a live update, with the
+eval as a quality gate:
 
-1. In Cloudflare, create an API token with the **Edit Cloudflare Workers** template.
+```
+tests pass ─▶ index stale? ─yes─▶ re-embed data/profile/ ─┐
+                 │ no                                      ▼
+                 └──────────────────────────────▶ eval (every question) ─fail─▶ stop, nothing deployed
+                                                          │ pass
+                                                          ▼
+                                     commit rebuilt index.json ─▶ wrangler deploy
+```
+
+[`scripts/build-and-eval.sh`](scripts/build-and-eval.sh) does the middle part, and you can run it
+locally too. "Stale" means the passages or the embedding model no longer match `index.json`
+(`python -m ingest.build_index --check`). That check costs nothing, so re-embedding only happens
+when the Markdown actually changed. The eval spends roughly 80 of the 10,000 free daily neurons per
+deploy.
+
+To turn it on:
+
+1. In Cloudflare → My Profile → API Tokens, create a token from the **Edit Cloudflare Workers**
+   template, add the account permissions **Workers AI – Read** and **Workers AI – Edit** (the
+   template has no Workers AI access, which the eval needs), and limit it to your account.
 2. In the GitHub repo → Settings → Secrets and variables → Actions, add the secrets
    `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variable `DEPLOY_WORKER=true`.
-3. Every push to `main` that passes the tests then runs `wrangler deploy`.
+3. Push to `main`, or run the workflow by hand (Actions → CI → Run workflow) to retry a deploy.
 
 GitHub Pages redeploys `docs/` on its own.
 
@@ -108,10 +127,12 @@ echo DEV_MODE=true > .dev.vars                 # enables /api/embed locally, ski
 npx wrangler login
 npm run dev                                    # http://127.0.0.1:8787
 
-# 2. Index your documents (terminal 2)
+# 2. Index your documents and check the answers (terminal 2)
 python -m venv .venv && .venv/Scripts/activate # or: source .venv/bin/activate
 pip install -r requirements.txt
 python -m ingest.build_index                   # data/profile/*.md -> worker/src/index.json
+python -m eval.run_eval                        # needs eval/questions.json about your documents
+# or, with no terminal 1: scripts/build-and-eval.sh starts and stops the Worker itself
 
 # 3. Explainer page
 python -m http.server 8000 --directory docs    # http://localhost:8000

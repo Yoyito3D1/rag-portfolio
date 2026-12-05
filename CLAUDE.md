@@ -10,7 +10,7 @@ Public portfolio project: a from-scratch RAG that answers questions about Jon, p
 Rules
 - No LangChain / vector DB: "from scratch" is the point of the project.
 - Test first: Vitest for `worker/src/rag.ts`, pytest for `ingest/`. Run `npm test`, `npm run check`, `python -m pytest ingest`.
-- Same embedding model at ingest and query time; rebuild the index after changing it or `data/profile/`.
+- Same embedding model at ingest and query time; rebuild the index after changing it or `data/profile/` (`scripts/build-and-eval.sh` rebuilds only if stale, then runs the eval; the CI deploy job runs it as a gate).
 - `data/profile/` is published: no phone, address, salary or client-confidential info.
 - Only projects with public code go in `data/profile/`: every project links its public repo (`test_public_repos.py`). Never name or describe private repos anywhere in this repo.
 - Must stay on free tiers. Keep the rate limit, CORS allowlist and question length cap.

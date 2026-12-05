@@ -10,12 +10,15 @@ Embeddings come from the local `wrangler dev` server (DEV_MODE=true in worker/.d
 so ingest and live queries are guaranteed to use the exact same model.
 
 Usage:  python -m ingest.build_index [--data data/profile] [--embed-url http://127.0.0.1:8787/api/embed]
+        python -m ingest.build_index --check      # exit 1 if index.json is out of step with the Markdown
+        python -m ingest.build_index --if-stale   # rebuild only when it is (saves free AI quota)
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -26,6 +29,7 @@ import numpy as np
 from ingest.chunking import Chunk, chunk_document
 
 ROOT = Path(__file__).resolve().parent.parent
+WRANGLER_CONFIG = ROOT / "worker" / "wrangler.jsonc"
 BATCH_SIZE = 50
 DECIMALS = 5  # keeps index.json small; similarity scores don't change at this precision
 
@@ -86,17 +90,53 @@ def build_index(chunks: list[Chunk], model: str, vectors: np.ndarray) -> dict:
     }
 
 
+def configured_model(config: Path = WRANGLER_CONFIG) -> str:
+    """The EMBEDDING_MODEL the Worker uses at query time, read from wrangler.jsonc."""
+    match = re.search(r'"EMBEDDING_MODEL"\s*:\s*"([^"]+)"', config.read_text(encoding="utf-8"))
+    if not match:
+        raise ValueError(f"No EMBEDDING_MODEL in {config}")
+    return match.group(1)
+
+
+def stale_reasons(chunks: list[Chunk], index: dict, model: str) -> list[str]:
+    """Why index.json no longer matches the Markdown and the configured model ([] = up to date).
+
+    Only the passages and the model are compared, never the vectors, so this costs no AI quota.
+    """
+    reasons: list[str] = []
+    if index.get("embeddingModel") != model:
+        reasons.append(f"embedding model {index.get('embeddingModel')}, wrangler.jsonc says {model}")
+    wanted = {c.id: (c.source, c.heading, c.text) for c in chunks}
+    have = {c["id"]: (c["source"], c["heading"], c["text"]) for c in index.get("chunks", [])}
+    changed = sorted(i for i in wanted.keys() | have.keys() if wanted.get(i) != have.get(i))
+    if changed:
+        reasons.append("passages changed: " + ", ".join(changed))
+    return reasons
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data", type=Path, default=ROOT / "data" / "profile")
     parser.add_argument("--embed-url", default="http://127.0.0.1:8787/api/embed")
     parser.add_argument("--out", type=Path, default=ROOT / "worker" / "src" / "index.json")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="only report whether the index is stale (exit 1 if so)")
+    mode.add_argument("--if-stale", action="store_true", help="rebuild only if the index is stale")
     args = parser.parse_args()
 
     chunks = load_chunks(args.data)
     if not chunks:
         sys.exit(f"No Markdown found in {args.data}")
     print(f"{len(chunks)} chunks from {args.data}")
+
+    if args.check or args.if_stale:
+        current = json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else {}
+        reasons = stale_reasons(chunks, current, configured_model())
+        print("Index is stale: " + "; ".join(reasons) if reasons else "Index is up to date.")
+        if args.check:
+            sys.exit(1 if reasons else 0)
+        if not reasons:
+            return
 
     model, vectors = embed([c.text_for_embedding for c in chunks], args.embed_url)
     print(f"Embedded with {model}: {vectors.shape[1]} dimensions")

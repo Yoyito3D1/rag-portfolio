@@ -1,6 +1,6 @@
 import numpy as np
 
-from ingest.build_index import build_index, normalise, pca_2d
+from ingest.build_index import build_index, configured_model, normalise, pca_2d, stale_reasons
 from ingest.chunking import Chunk
 
 
@@ -46,3 +46,42 @@ def test_query_projected_in_the_worker_lands_where_the_chunk_did():
     for chunk in index["chunks"]:
         projected = (np.array(chunk["embedding"]) - mean) @ comps.T
         assert np.allclose(projected, chunk["xy"], atol=1e-3)
+
+
+# --- Is the committed index.json still in step with data/profile/ and wrangler.jsonc? ---
+# CI uses this to decide whether to spend AI quota re-embedding before a deploy.
+
+
+def _index_for(chunks: list[Chunk], model: str = "@cf/baai/bge-m3") -> dict:
+    return build_index(chunks, model, np.eye(len(chunks), 3))
+
+
+CHUNKS = [
+    Chunk(id="cv-0", source="cv.md", heading="Experience", text="Built dashboards."),
+    Chunk(id="cv-1", source="cv.md", heading="Skills", text="Python, SQL."),
+]
+
+
+def test_fresh_index_is_not_stale():
+    assert stale_reasons(CHUNKS, _index_for(CHUNKS), "@cf/baai/bge-m3") == []
+
+
+def test_edited_text_makes_the_index_stale():
+    edited = [CHUNKS[0], Chunk(id="cv-1", source="cv.md", heading="Skills", text="Python, SQL, Rust.")]
+    assert stale_reasons(edited, _index_for(CHUNKS), "@cf/baai/bge-m3") == ["passages changed: cv-1"]
+
+
+def test_added_or_removed_passages_make_the_index_stale():
+    reasons = stale_reasons(CHUNKS[:1], _index_for(CHUNKS), "@cf/baai/bge-m3")
+    assert reasons == ["passages changed: cv-1"]
+
+
+def test_a_different_embedding_model_makes_the_index_stale():
+    reasons = stale_reasons(CHUNKS, _index_for(CHUNKS, "@cf/old/model"), "@cf/baai/bge-m3")
+    assert reasons == ["embedding model @cf/old/model, wrangler.jsonc says @cf/baai/bge-m3"]
+
+
+def test_configured_model_is_read_from_wrangler_config(tmp_path):
+    config = tmp_path / "wrangler.jsonc"
+    config.write_text('{\n  // comment\n  "vars": { "EMBEDDING_MODEL": "@cf/baai/bge-m3" }\n}', encoding="utf-8")
+    assert configured_model(config) == "@cf/baai/bge-m3"
