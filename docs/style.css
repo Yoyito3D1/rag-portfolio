@@ -141,6 +141,8 @@ code { font-family: var(--mono); font-size: .9em; }
 a { color: var(--accent); }
 
 footer { color: var(--muted); font-size: 13px; padding-top: 12px; padding-bottom: 48px; }
+footer p { margin: 0 0 6px; }
+footer .contact { font-size: 15px; color: var(--text); }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 

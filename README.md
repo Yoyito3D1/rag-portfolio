@@ -8,6 +8,12 @@ retrieves (on a 2-D map of everything it knows), the exact prompt, and the cited
 
 **Live demo:** https://yoyito3d1.github.io/rag-portfolio/
 
+<p align="center">
+  <a href="https://yoyito3d1.github.io/rag-portfolio/">
+    <img src="docs/demo.png" width="460" alt="The demo answering 'What projects has Jon built?': a cited answer, the question's embedding, and a 2-D map of the retrieved passages">
+  </a>
+</p>
+
 No LangChain, no vector database, no paid APIs: chunking, cosine similarity, ranking and prompt
 building are written by hand, and everything runs on free tiers.
 
@@ -119,3 +125,14 @@ Try it with the fictional sample profile: `python -m ingest.build_index --data d
 
 Python · NumPy · TypeScript · Cloudflare Workers + Workers AI (`bge-m3`, `gemma-4-26b-a4b-it`) ·
 Vitest · pytest · GitHub Actions · GitHub Pages
+
+## About me
+
+I'm **Jon Jordi Salvadó**, a junior developer in Tarragona (Spain) building automation, AI agents and
+data pipelines, and looking for AI engineer, automation or full-stack roles. Ask the
+[demo](https://yoyito3d1.github.io/rag-portfolio/) anything about my experience, or reach me through
+[GitHub](https://github.com/Yoyito3D1).
+
+## License
+
+[MIT](LICENSE)

@@ -7,6 +7,7 @@ const API = LOCAL ? "http://127.0.0.1:8787" : "https://rag-portfolio.jonjordi-sa
 
 const PALETTE = ["#2f5bea", "#e59a1d", "#1a9e77", "#c2408d", "#7a5af5", "#d1495b", "#3a8fb7", "#8a8f2a"];
 const MAP = { width: 600, height: 380, pad: 28 };
+const OFFLINE = "The demo backend is not reachable right now. Please try again in a few minutes.";
 
 const $ = (id) => document.getElementById(id);
 const svgNS = "http://www.w3.org/2000/svg";
@@ -40,14 +41,18 @@ async function init() {
     renderLegend();
     renderMap(null);
   } catch (error) {
-    setStatus("The demo backend is not reachable right now. Try again later.", true);
+    setStatus(OFFLINE, true);
     console.error(error);
   }
 }
 
 async function ask(rawQuestion) {
   const question = rawQuestion.trim();
-  if (!question || !corpus) return;
+  if (!question) return;
+  if (!corpus) {
+    setStatus(OFFLINE, true);
+    return;
+  }
   setBusy(true);
   setStatus("Embedding the question, searching, and generating…");
   try {
@@ -55,16 +60,26 @@ async function ask(rawQuestion) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
-    });
-    const trace = await response.json();
-    if (!response.ok) throw new Error(trace.error || `HTTP ${response.status}`);
+    }).catch(() => null); // network failure, blocked request, offline…
+    if (!response) throw new Error(OFFLINE);
+    const trace = await response.json().catch(() => null); // e.g. an HTML error page
+    if (!response.ok || !trace) throw new Error(friendlyError(response.status, trace));
     renderTrace(trace);
     setStatus("");
   } catch (error) {
     setStatus(error.message, true);
+    console.error(error);
   } finally {
     setBusy(false);
   }
+}
+
+
+/** Turn an HTTP failure into a sentence a visitor can act on. */
+function friendlyError(status, body) {
+  if (status === 429) return "That's a lot of questions! Wait a minute and ask again.";
+  if (status === 400 && body?.error) return body.error; // too long / empty: the Worker explains
+  return "The AI didn't answer this time (the free daily quota may be used up). Please try again later.";
 }
 
 function renderTrace(trace) {
