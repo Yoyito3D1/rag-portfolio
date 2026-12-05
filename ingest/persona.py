@@ -82,10 +82,17 @@ def update_wrangler(config: str, persona: dict) -> str:
     return config
 
 
+def apply(root: Path = ROOT) -> dict:
+    """Write persona.json (in `root`) into the page and the Worker config. Returns the persona."""
+    persona = load(root / PERSONA_FILE.relative_to(ROOT))
+    page, template, wrangler = (root / f.relative_to(ROOT) for f in (PAGE, TEMPLATE, WRANGLER_CONFIG))
+    page.write_text(render_page(template.read_text(encoding="utf-8"), persona), encoding="utf-8", newline="\n")
+    wrangler.write_text(update_wrangler(wrangler.read_text(encoding="utf-8"), persona), encoding="utf-8", newline="\n")
+    return persona
+
+
 def main() -> None:
-    persona = load()
-    PAGE.write_text(render_page(TEMPLATE.read_text(encoding="utf-8"), persona), encoding="utf-8", newline="\n")
-    WRANGLER_CONFIG.write_text(update_wrangler(WRANGLER_CONFIG.read_text(encoding="utf-8"), persona), encoding="utf-8", newline="\n")
+    persona = apply()
     print(f"Wrote {PAGE.relative_to(ROOT)} and {WRANGLER_CONFIG.relative_to(ROOT)} for {persona['name']}.")
     print("Now run `npm run types` in worker/ so the generated Env types match.")
 

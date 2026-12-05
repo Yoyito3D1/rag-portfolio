@@ -1,0 +1,11 @@
+{
+  "name": "Alex",
+  "fullName": "Alex Example",
+  "tagline": "a fictional web developer, used to try out this template",
+  "examples": [
+    "Which projects used Svelte?",
+    "On va estudiar?",
+    "¿Qué idiomas habla?",
+    "What is his salary?"
+  ]
+}

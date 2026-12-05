@@ -12,7 +12,11 @@ const MAX_EMBED_BATCH = 100; // bge-m3 accepts at most 100 texts per call
 interface DevEnv {
   DEV_MODE?: string;
 }
-export type WorkerEnv = Env & DevEnv;
+// The persona vars come from persona.json and are only used as text, so they are plain strings
+// here (the generated Env pins them to one person's values). The model vars keep their literal
+// types, which is what types the AI.run() responses.
+type PersonaVars = { PERSON_NAME: string; ALLOWED_ORIGINS: string };
+export type WorkerEnv = Omit<Env, keyof PersonaVars> & PersonaVars & DevEnv;
 
 export default {
   fetch: (request, env) => handle(request, env),

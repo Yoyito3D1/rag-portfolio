@@ -19,6 +19,7 @@ PROFILE_DIR = Path(__file__).resolve().parents[2] / "data" / "profile"
 PROJECTS = PROFILE_DIR / "projects.md"
 
 
+@pytest.mark.skipif(not PROJECTS.exists(), reason="no data/profile/projects.md (e.g. the sample profile)")
 def test_every_published_project_links_its_repo():
     assert unlinked_projects(PROJECTS.read_text(encoding="utf-8")) == []
 

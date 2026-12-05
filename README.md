@@ -116,6 +116,14 @@ To turn it on:
 
 GitHub Pages redeploys `docs/` on its own.
 
+## Make your own
+
+The repository doubles as a template. [SETUP.md](SETUP.md) walks through getting the same page for
+your own profile on your own free GitHub and Cloudflare accounts: copy the repository, run one
+command to start from a sample profile, add a Cloudflare token and push. From then on, editing the
+Markdown in `data/profile/` and pushing is enough; CI rebuilds the index, runs the evaluation and
+deploys.
+
 ## Run it yourself
 
 Requirements: Node 24+, Python 3.10+, a free Cloudflare account.

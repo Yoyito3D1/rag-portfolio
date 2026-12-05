@@ -4,13 +4,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { handle, type WorkerEnv } from "../src/index";
 
-const SITE = "https://yoyito3d1.github.io";
+const SITE = "https://site.example";
 
 function fakeEnv({ allowed = true, devMode }: { allowed?: boolean; devMode?: string } = {}) {
   const run = vi.fn(async (model: string) =>
     model.includes("bge-m3")
       ? { data: [Array.from({ length: 1024 }, (_, i) => Math.sin(i))] } // same size as the real bge-m3 vectors
-      : { choices: [{ message: { content: "Jon works at Parrot Partners [1]." } }], usage: null },
+      : { choices: [{ message: { content: "Alex works at Acme Analytics [1]." } }], usage: null },
   );
   const limit = vi.fn(async () => ({ success: allowed }));
   const env: WorkerEnv = {
@@ -20,7 +20,7 @@ function fakeEnv({ allowed = true, devMode }: { allowed?: boolean; devMode?: str
     ALLOWED_ORIGINS: `${SITE},http://localhost:8000,http://127.0.0.1:8000`,
     EMBEDDING_MODEL: "@cf/baai/bge-m3",
     GENERATION_MODEL: "@cf/google/gemma-4-26b-a4b-it",
-    PERSON_NAME: "Jon",
+    PERSON_NAME: "Alex",
     DEV_MODE: devMode,
   };
   return { env, run, limit };
@@ -42,7 +42,7 @@ describe("production boundary (no DEV_MODE)", () => {
 
   it("rate-limits /api/ask per visitor before spending any AI quota", async () => {
     const { env, run, limit } = fakeEnv({ allowed: false });
-    const request = post("/api/ask", { question: "Where does Jon work?" });
+    const request = post("/api/ask", { question: "Where does Alex work?" });
     request.headers.set("CF-Connecting-IP", "203.0.113.7");
     const response = await handle(request, env);
     expect(response.status).toBe(429);
@@ -67,18 +67,18 @@ describe("production boundary (no DEV_MODE)", () => {
 
   it("answers an allowed question with the full trace and the site's CORS header", async () => {
     const { env } = fakeEnv();
-    const response = await handle(post("/api/ask", { question: "Where does Jon work?" }), env);
+    const response = await handle(post("/api/ask", { question: "Where does Alex work?" }), env);
     expect(response.status).toBe(200);
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe(SITE);
     const trace = (await response.json()) as { generation: { answer: string }; retrieval: { hits: unknown[] } };
-    expect(trace.generation.answer).toContain("Parrot Partners");
+    expect(trace.generation.answer).toContain("Acme Analytics");
     expect(trace.retrieval.hits.length).toBeGreaterThan(0);
   });
 
   it("hides internal errors behind a generic message", async () => {
     const { env, run } = fakeEnv();
     run.mockRejectedValueOnce(new Error("AiError: 4006: daily free allocation exceeded, account 2bea…"));
-    const response = await handle(post("/api/ask", { question: "Where does Jon work?" }), env);
+    const response = await handle(post("/api/ask", { question: "Where does Alex work?" }), env);
     expect(response.status).toBe(500);
     expect(await response.text()).not.toContain("account");
   });

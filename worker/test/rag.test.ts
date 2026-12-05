@@ -52,16 +52,16 @@ describe("buildPrompt", () => {
   ];
 
   it("numbers the passages in ranking order so the answer can cite them", () => {
-    const { user } = buildPrompt("What has Jon built?", hits, "Jon");
+    const { user } = buildPrompt("What has Alex built?", hits, "Alex");
     expect(user).toContain("[1] (cv.md › Experience)\nBuilt a SvelteKit dashboard");
     expect(user).toContain("[2] (cv.md › Experience)\nSpeaks Catalan and Spanish");
-    expect(user.endsWith("Question: What has Jon built?")).toBe(true);
+    expect(user.endsWith("Question: What has Alex built?")).toBe(true);
   });
 
   it("tells the model to stay grounded and admit when it does not know", () => {
-    const { system } = buildPrompt("q", hits, "Jon");
+    const { system } = buildPrompt("q", hits, "Alex");
     expect(system).toMatch(/ONLY/);
-    expect(system).toMatch(/don't have that information about Jon/);
+    expect(system).toMatch(/don't have that information about Alex/);
     expect(system).toMatch(/Catalan, Spanish or English/);
     expect(system).toMatch(/do not cite anything/);
   });
