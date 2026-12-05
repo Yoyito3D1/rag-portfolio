@@ -59,7 +59,7 @@ building are written by hand, and everything runs on free tiers.
 
 ```bash
 cd worker && npm test     # Vitest: cosine, top-k, projection, prompt + the HTTP boundary
-python -m pytest ingest   # pytest: chunking, normalisation, PCA + the privacy check
+python -m pytest ingest   # pytest: chunking, normalisation, PCA + the privacy and public-repo checks
 
 # end-to-end eval against the running Worker (spends a few free neurons)
 python -m eval.run_eval --questions eval/questions.json
@@ -71,6 +71,7 @@ rule breaks the build.
 | Rule | Test |
 |---|---|
 | Nothing private in the published profile (email, phone, address, postcode, salary) | [`ingest/tests/test_privacy.py`](ingest/tests/test_privacy.py) |
+| Only projects with public code are published (allow-list: each one links a repo that opens without logging in) | [`ingest/tests/test_public_repos.py`](ingest/tests/test_public_repos.py) |
 | `/api/embed` doesn't exist in production; rate limit, CORS allowlist and length cap hold *before* any AI call; errors stay generic | [`worker/test/boundary.test.ts`](worker/test/boundary.test.ts) (Workers AI and the rate limiter are faked) |
 | Committed `Env` types match `wrangler.jsonc` | CI runs `npm run types` and fails on a diff |
 | Answers are grounded | [`eval/run_eval.py`](eval/run_eval.py) |
