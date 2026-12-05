@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rag-portfolio",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-05",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Workers AI: embeddings + generation. Free plan = 10,000 neurons/day,
+  // and requests simply fail once that is used up (no overage bill on Free).
+  "ai": { "binding": "AI" },
+
+  // 5 questions per 60 s per visitor IP.
+  "ratelimits": [
+    { "name": "ASK_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+  ],
+
+  "vars": {
+    // Only the GitHub Pages site (and local dev) may call the API from a browser.
+    "ALLOWED_ORIGINS": "https://yoyito3d1.github.io,http://localhost:8000,http://127.0.0.1:8000",
+    "EMBEDDING_MODEL": "@cf/baai/bge-m3",
+    "GENERATION_MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    "PERSON_NAME": "Jon"
+  },
+
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
+}

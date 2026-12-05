@@ -1,0 +1,16 @@
+# rag-portfolio
+
+Public portfolio project: a from-scratch RAG that answers questions about Jon, plus an explainer page.
+
+- `ingest/` (Python): Markdown -> chunks -> bge-m3 embeddings (via local `wrangler dev` /api/embed) -> PCA -> `worker/src/index.json`.
+- `worker/` (TypeScript, Cloudflare Worker): `/api/index` (corpus without vectors), `/api/ask` (full trace). Pure logic lives in `src/rag.ts`.
+- `docs/` (plain HTML/CSS/JS, GitHub Pages from /docs): renders the trace. No framework, no build step.
+- `eval/`: end-to-end questions; answerable ones must be retrieved AND cited, unanswerable ones must not cite.
+
+Rules
+- No LangChain / vector DB: "from scratch" is the point of the project.
+- Test first: Vitest for `worker/src/rag.ts`, pytest for `ingest/`. Run `npm test`, `npm run check`, `python -m pytest ingest`.
+- Same embedding model at ingest and query time; rebuild the index after changing it or `data/profile/`.
+- `data/profile/` is published: no phone, address, salary or client-confidential info.
+- Must stay on free tiers. Keep the rate limit, CORS allowlist and question length cap.
+- After changing `wrangler.jsonc`, run `npm run types` (never hand-write `Env`).
