@@ -23,6 +23,11 @@
     "expect_text": "Rovira"
   },
   {
+    "question": "On va treballar abans?",
+    "expect_heading": "Experience",
+    "expect_text": "Tennis"
+  },
+  {
     "question": "What was his final-year project about?",
     "expect_heading": "Education|Watermark",
     "expect_text": "watermark"

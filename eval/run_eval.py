@@ -17,6 +17,8 @@ import argparse
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -30,12 +32,21 @@ REFUSAL = re.compile(
 )
 
 
-def ask(api: str, question: str) -> dict:
+def ask(api: str, question: str, retries: int = 1) -> dict:
     request = urllib.request.Request(
         f"{api}/api/ask", data=json.dumps({"question": question}).encode(), headers={"Content-Type": "application/json"}
     )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        return json.load(response)
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        # A 5xx is usually a dropped connection to Workers AI, not a wrong answer: retry once,
+        # so one network blip doesn't block a deploy. Wrong answers still fail the eval.
+        if error.code < 500 or retries == 0:
+            raise
+        print(f"      (HTTP {error.code}, retrying)")
+        time.sleep(3)
+        return ask(api, question, retries - 1)
 
 
 def headings_of(trace: dict, index: dict) -> list[str]:

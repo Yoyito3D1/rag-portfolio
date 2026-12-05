@@ -1,5 +1,7 @@
 # Experience
 
+Work history, most recent first: Parrot Partners, Junior Growth Specialist (August 2025 – present, current job); before that, Tennis Park Tarragona, sports camp instructor (June 2018 – March 2020).
+
 ## Parrot Partners — Junior Growth Specialist (August 2025 – present, current job)
 Tarragona, Spain, hybrid. Despite the job title, the work is mostly engineering:
 - Developed automation systems in JavaScript with API integrations to streamline operations.
