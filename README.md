@@ -74,6 +74,7 @@ rule breaks the build.
 | Only projects with public code are published (allow-list: each one links a repo that opens without logging in) | [`ingest/tests/test_public_repos.py`](ingest/tests/test_public_repos.py) |
 | `/api/embed` doesn't exist in production; rate limit, CORS allowlist and length cap hold *before* any AI call; errors stay generic | [`worker/test/boundary.test.ts`](worker/test/boundary.test.ts) (Workers AI and the rate limiter are faked) |
 | Committed `Env` types match `wrangler.jsonc` | CI runs `npm run types` and fails on a diff |
+| The page and Worker config match `persona.json`, and no code file hard-codes the persona | [`ingest/tests/test_persona.py`](ingest/tests/test_persona.py) |
 | Answers are grounded | [`eval/run_eval.py`](eval/run_eval.py) |
 
 The eval asks a fixed list of questions in English, Catalan and Spanish. Answerable ones must
@@ -119,6 +120,12 @@ GitHub Pages redeploys `docs/` on its own.
 
 Requirements: Node 24+, Python 3.10+, a free Cloudflare account.
 
+Everything that says whose RAG this is lives in [`persona.json`](persona.json): name, tagline, GitHub
+user, site and Worker URLs, example questions. After editing it, run
+`python -m ingest.persona` (renders `docs/index.html` from `docs/index.template.html` and sets the
+Worker's `PERSON_NAME` and `ALLOWED_ORIGINS`), then `npm run types` in `worker/`. Your own documents go
+in `data/profile/`, your eval questions in `eval/questions.json`.
+
 ```bash
 # 1. Worker (terminal 1)
 cd worker
@@ -138,7 +145,7 @@ python -m eval.run_eval                        # needs eval/questions.json about
 python -m http.server 8000 --directory docs    # http://localhost:8000
 
 # 4. Deploy
-cd worker && npm run deploy                    # then set API in docs/app.js to your workers.dev URL
+cd worker && npm run deploy                    # then put your workers.dev URL in persona.json
 ```
 
 Try it with the fictional sample profile: `python -m ingest.build_index --data data/example`.

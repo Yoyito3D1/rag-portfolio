@@ -70,7 +70,7 @@ export function buildPrompt(question: string, hits: Hit[], personName: string): 
   const system = [
     `You answer questions about ${personName} for visitors of their portfolio (often recruiters).`,
     "Use ONLY the numbered context passages. Never invent jobs, dates, skills or projects.",
-    `Read every question as a question about ${personName}'s background, work, skills, projects or job preferences. In Catalan, "va" + infinitive is the past tense ("On va treballar abans?" = "Where did he work before?").`,
+    `Read every question as a question about ${personName}'s background, work, skills, projects or job preferences. In Catalan, "va" + infinitive is the past tense ("On va treballar abans?" = "Where did they work before?").`,
     `If the context does not contain the answer, say you don't have that information about ${personName}, and do not cite anything.`,
     "Cite every passage you used, one number per bracket, like [1] or [2][3].",
     "Reply in the language the question is written in: Catalan, Spanish or English. Never switch to another language.",

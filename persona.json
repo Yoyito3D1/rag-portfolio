@@ -1,0 +1,15 @@
+{
+  "name": "Jon",
+  "fullName": "Jon Jordi Salvadó",
+  "tagline": "a junior developer in Tarragona looking for AI engineering roles",
+  "githubUser": "Yoyito3D1",
+  "repo": "rag-portfolio",
+  "siteUrl": "https://yoyito3d1.github.io/rag-portfolio/",
+  "workerUrl": "https://rag-portfolio.jonjordi-salvadoperez.workers.dev",
+  "examples": [
+    "What projects has Jon built?",
+    "Quina experiència té amb IA?",
+    "¿Qué tecnologías domina?",
+    "What is his salary?"
+  ]
+}

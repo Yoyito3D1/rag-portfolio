@@ -14,4 +14,5 @@ Rules
 - `data/profile/` is published: no phone, address, salary or client-confidential info.
 - Only projects with public code go in `data/profile/`: every project links its public repo (`test_public_repos.py`). Never name or describe private repos anywhere in this repo.
 - Must stay on free tiers. Keep the rate limit, CORS allowlist and question length cap.
+- Persona values (name, URLs, GitHub user, example questions) live only in `persona.json`. Edit `docs/index.template.html`, never `docs/index.html`; then run `python -m ingest.persona` (`test_persona.py` fails on drift or on a hard-coded persona).
 - After changing `wrangler.jsonc`, run `npm run types` (never hand-write `Env`; CI fails if the committed types are stale).

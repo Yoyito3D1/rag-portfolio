@@ -3,7 +3,8 @@
 // Plain JavaScript, no framework, no build step.
 
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
-const API = LOCAL ? "http://127.0.0.1:8787" : "https://rag-portfolio.jonjordi-salvadoperez.workers.dev";
+// The live Worker URL comes from persona.json, via <meta name="rag-api"> (see ingest/persona.py).
+const API = LOCAL ? "http://127.0.0.1:8787" : document.querySelector('meta[name="rag-api"]').content;
 
 const PALETTE = ["#2f5bea", "#e59a1d", "#1a9e77", "#c2408d", "#7a5af5", "#d1495b", "#3a8fb7", "#8a8f2a"];
 const MAP = { width: 600, height: 380, pad: 28 };

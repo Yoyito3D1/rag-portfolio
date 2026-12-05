@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from ingest.public_repos import repo_links, unlinked_projects
+from ingest.public_repos import GITHUB_USER, repo_links, unlinked_projects
 
 PROFILE_DIR = Path(__file__).resolve().parents[2] / "data" / "profile"
 PROJECTS = PROFILE_DIR / "projects.md"
@@ -44,17 +44,17 @@ def test_linked_repos_are_public(url: str):
 
 
 def test_repo_links_finds_github_repos():
-    text = "Code: https://github.com/Yoyito3D1/rag-portfolio and https://github.com/Yoyito3D1/PDF-Watermark-Remover."
+    text = f"Code: https://github.com/{GITHUB_USER}/one-repo and https://github.com/{GITHUB_USER}/Other.Repo."
     assert repo_links(text) == [
-        "https://github.com/Yoyito3D1/rag-portfolio",
-        "https://github.com/Yoyito3D1/PDF-Watermark-Remover",
+        f"https://github.com/{GITHUB_USER}/one-repo",
+        f"https://github.com/{GITHUB_USER}/Other.Repo",
     ]
 
 
 def test_unlinked_projects_flags_sections_without_a_repo():
     markdown = (
         "# Projects\n\nIntro.\n\n"
-        "## Public thing (2026)\nDoes X. Code: https://github.com/Yoyito3D1/public-thing\n\n"
+        f"## Public thing (2026)\nDoes X. Code: https://github.com/{GITHUB_USER}/public-thing\n\n"
         "## Secret thing (2026)\nDoes Y.\n"
     )
     assert unlinked_projects(markdown) == ["Projects > Secret thing (2026)"]

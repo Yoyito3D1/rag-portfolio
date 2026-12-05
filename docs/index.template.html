@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask about {{name}} — a RAG built from scratch</title>
+  <meta name="description" content="Ask questions about {{name}}'s experience and watch, step by step, how a Retrieval-Augmented Generation system finds the answer.">
+  <meta property="og:title" content="Ask about {{name}} — a RAG built from scratch">
+  <meta property="og:description" content="Ask about {{name}}'s experience and watch every step of a from-scratch RAG: embedding, retrieval, prompt and cited answer.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{siteUrl}}">
+  <meta name="rag-api" content="{{workerUrl}}">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">Retrieval-Augmented Generation, built from scratch</p>
+    <h1>Ask anything about {{name}}.<br><span>Then watch how the answer is found.</span></h1>
+    <form id="ask-form" class="ask" autocomplete="off">
+      <label for="question" class="visually-hidden">Your question</label>
+      <input id="question" name="question" maxlength="300" placeholder="{{firstExample}}" required>
+      <button type="submit" id="ask-button">Ask</button>
+    </form>
+    <div class="examples" id="examples" aria-label="Example questions">
+      {{exampleButtons}}
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </header>
+
+  <main>
+    <section class="answer-card" id="answer-card" hidden>
+      <h2>Answer</h2>
+      <div id="answer" class="answer"></div>
+      <p class="meta" id="answer-meta"></p>
+    </section>
+
+    <ol class="steps">
+      <li class="step" id="step-embed">
+        <div class="step-head"><span class="num">1</span><h2>Embed the question</h2></div>
+        <p class="explain">An embedding model turns text into a list of numbers, a point in a space where similar meanings sit close together. Your question becomes <strong id="dims">1024</strong> numbers. Here are the first 12:</p>
+        <div class="vector" id="vector" aria-label="First numbers of the question embedding"></div>
+        <p class="meta" id="embed-meta"></p>
+      </li>
+
+      <li class="step" id="step-retrieve">
+        <div class="step-head"><span class="num">2</span><h2>Retrieve the closest passages</h2></div>
+        <p class="explain">{{name}}'s CV and projects were split into <strong id="chunk-count">…</strong> passages and embedded the same way ahead of time. Each dot below is one passage, squeezed from 1024 dimensions down to 2 with PCA. The question is compared with every passage by <em>cosine similarity</em>, and the best 4 are kept. (A flat map can only approximate distances in 1024 dimensions, so trust the scores below over the picture.)</p>
+        <div class="map-wrap">
+          <svg id="map" viewBox="0 0 600 380" role="img" aria-label="Map of all passages"></svg>
+          <div class="tooltip" id="tooltip" hidden></div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <ol class="hits" id="hits"></ol>
+        <p class="meta" id="retrieve-meta"></p>
+      </li>
+
+      <li class="step" id="step-augment">
+        <div class="step-head"><span class="num">3</span><h2>Augment the prompt</h2></div>
+        <p class="explain">The retrieved passages are pasted into the prompt, numbered so the model can cite them. The rules tell it to use only these passages and to admit when the answer isn't there, which is what stops it from inventing a career.</p>
+        <details>
+          <summary>Show the exact prompt sent to the model</summary>
+          <h3>System</h3>
+          <pre id="prompt-system"></pre>
+          <h3>User</h3>
+          <pre id="prompt-user"></pre>
+        </details>
+      </li>
+
+      <li class="step" id="step-generate">
+        <div class="step-head"><span class="num">4</span><h2>Generate the answer</h2></div>
+        <p class="explain">An open-weights language model reads the prompt and writes the answer above. Citations like <span class="cite-sample">[1]</span> point back to the passages in step 2: hover one to find it on the map.</p>
+        <p class="meta" id="generate-meta"></p>
+      </li>
+    </ol>
+
+    <section class="how">
+      <h2>How it's built</h2>
+      <div class="pipeline">
+        <div class="lane">
+          <h3>Once, ahead of time <small>Python</small></h3>
+          <ol>
+            <li>Read the Markdown files about {{name}}</li>
+            <li>Split them by heading into passages</li>
+            <li>Embed each passage (bge-m3)</li>
+            <li>PCA to 2-D for this map</li>
+            <li>Save everything to one <code>index.json</code></li>
+          </ol>
+        </div>
+        <div class="lane">
+          <h3>On every question <small>Cloudflare Worker</small></h3>
+          <ol>
+            <li>Embed the question (same model)</li>
+            <li>Cosine similarity against every passage</li>
+            <li>Build the prompt from the top 4</li>
+            <li>Generate the answer (Gemma)</li>
+            <li>Return the answer and every step</li>
+          </ol>
+        </div>
+      </div>
+      <p>No LangChain, no vector database: with a few dozen passages, a brute-force loop over one JSON file is faster and easier to read. Everything runs on free tiers (GitHub Pages and Cloudflare Workers AI), so it costs €0 to keep online.</p>
+      <p><a id="repo-link" href="{{repoUrl}}">Read the code on GitHub →</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p class="contact">Built by <strong>{{fullName}}</strong>, {{tagline}}. Like what you see? <a href="{{githubUrl}}">Find me on GitHub</a>.</p>
+    <p>Answers are generated by AI from {{name}}'s own documents and can still be wrong.</p>
+  </footer>
+  <script src="app.js" defer></script>
+</body>
+</html>
