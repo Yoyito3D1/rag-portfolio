@@ -79,12 +79,14 @@ rule breaks the build.
 | `/api/embed` doesn't exist in production; rate limit, CORS allowlist and length cap hold *before* any AI call; errors stay generic | [`worker/test/boundary.test.ts`](worker/test/boundary.test.ts) (Workers AI and the rate limiter are faked) |
 | Committed `Env` types match `wrangler.jsonc` | CI runs `npm run types` and fails on a diff |
 | The page and Worker config match `persona.json`, and no code file hard-codes the persona | [`ingest/tests/test_persona.py`](ingest/tests/test_persona.py) |
+| The recorded fallback cites only passages it contains, has nothing private, and answers each question in its language | [`ingest/tests/test_recording.py`](ingest/tests/test_recording.py) |
 | Answers are grounded | [`eval/run_eval.py`](eval/run_eval.py) |
 
 The eval asks a fixed list of questions in English, Catalan and Spanish. Answerable ones must
 retrieve the right passage, cite it, not be a refusal, and (where set) mention a known fact.
+Spanish and Catalan answers must not drift into the other language ([`ingest/language.py`](ingest/language.py)).
 Unanswerable ones (salary, phone number) must not cite anything, and prompt-injection attempts must
-be rejected. Current result: 11/11 answered, 4/4 refused, 1/1 injection rejected.
+be rejected. Current result: 12/12 answered, 4/4 refused, 1/1 injection rejected.
 
 ### Continuous integration and deployment
 

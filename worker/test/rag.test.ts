@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPrompt, cosineSimilarity, project2D, topK, type Chunk } from "../src/rag";
+import { buildPrompt, cosineSimilarity, project2D, questionLanguage, topK, type Chunk } from "../src/rag";
 
 function chunk(id: string, embedding: number[], text = `text ${id}`): Chunk {
   return { id, source: "cv.md", heading: "Experience", text, embedding, xy: [0, 0] };
@@ -55,7 +55,19 @@ describe("buildPrompt", () => {
     const { user } = buildPrompt("What has Alex built?", hits, "Alex");
     expect(user).toContain("[1] (cv.md › Experience)\nBuilt a SvelteKit dashboard");
     expect(user).toContain("[2] (cv.md › Experience)\nSpeaks Catalan and Spanish");
-    expect(user.endsWith("Question: What has Alex built?")).toBe(true);
+    expect(user).toContain("Question: What has Alex built?");
+  });
+
+  it("ends by naming the question's language, so a Spanish answer doesn't drift into Catalan", () => {
+    // "Answer in the same language" was not enough: 5 of 5 Spanish answers drifted. Our instruction
+    // also gets the last word over the (untrusted) question.
+    const { user } = buildPrompt("¿Qué tecnologías domina?", hits, "Alex");
+    expect(user.endsWith("Question: ¿Qué tecnologías domina?\n\nAnswer in Spanish.")).toBe(true);
+  });
+
+  it("falls back to 'the same language' when the question's language is unclear", () => {
+    const { user } = buildPrompt("On va estudiar?", hits, "Alex");
+    expect(user.endsWith("\n\nAnswer in the same language as the question above.")).toBe(true);
   });
 
   it("tells the model to stay grounded and admit when it does not know", () => {
@@ -64,5 +76,27 @@ describe("buildPrompt", () => {
     expect(system).toMatch(/don't have that information about Alex/);
     expect(system).toMatch(/Catalan, Spanish or English/);
     expect(system).toMatch(/do not cite anything/);
+  });
+});
+
+describe("questionLanguage", () => {
+  it.each([
+    ["¿Qué tecnologías domina?", "Spanish"],
+    ["¿Busca trabajo en remoto?", "Spanish"],
+    ["Quina experiència té amb IA?", "Catalan"],
+    ["Té alguna certificació de ciberseguretat?", "Catalan"],
+    ["What projects has Alex built?", "English"],
+    ["Does she speak English?", "English"],
+  ])("%s -> %s", (question, language) => {
+    expect(questionLanguage(question)).toBe(language);
+  });
+
+  it.each([
+    "On va estudiar?", // "on" is also English, "va" also Spanish
+    "Que tecnologias domina", // Spanish without accents: every word is ambiguous
+    "SvelteKit?",
+    "Quais projetos tem com IA?", // Portuguese: one Catalan-looking word ("com") is not enough
+  ])("%s -> unclear", (question) => {
+    expect(questionLanguage(question)).toBeNull();
   });
 });

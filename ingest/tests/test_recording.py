@@ -7,10 +7,11 @@ from pathlib import Path
 import pytest
 
 from ingest import recording as rec
-from ingest.privacy import find_private_data
+from ingest.language import wrong_language
 
 ROOT = Path(__file__).resolve().parents[2]
 RECORDED = ROOT / "docs" / "recorded.json"
+QUESTIONS = ROOT / "eval" / "questions.json"
 
 CORPUS = {
     "embeddingModel": "@cf/baai/bge-m3",
@@ -55,3 +56,17 @@ def test_problems_finds_private_data_in_a_recorded_answer():
 @pytest.mark.skipif(not RECORDED.exists(), reason="no recording yet")
 def test_committed_recording_is_consistent_and_clean():
     assert rec.problems(json.loads(RECORDED.read_text(encoding="utf-8"))) == []
+
+
+@pytest.mark.skipif(not RECORDED.exists(), reason="no recording yet")
+def test_committed_recording_answers_in_the_language_of_each_question():
+    # --if-stale doesn't re-record after a prompt change, so check the published answers directly.
+    # Languages come from eval/questions.json; examples that aren't eval questions are skipped.
+    languages = {c["question"]: c["language"] for c in json.loads(QUESTIONS.read_text(encoding="utf-8")) if "language" in c}
+    traces = json.loads(RECORDED.read_text(encoding="utf-8"))["traces"]
+    drift = {
+        question: words
+        for question, trace in traces.items()
+        if (words := wrong_language(trace["generation"]["answer"], languages.get(question, "")))
+    }
+    assert drift == {}

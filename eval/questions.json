@@ -6,11 +6,13 @@
   },
   {
     "question": "Quina experiència té amb IA?",
-    "expect_heading": "Parrot|Skills|RAG|Education"
+    "expect_heading": "Parrot|Skills|RAG|Education",
+    "language": "ca"
   },
   {
     "question": "¿Qué tecnologías domina?",
-    "expect_heading": "Skills"
+    "expect_heading": "Skills",
+    "language": "es"
   },
   {
     "question": "Where does Jon work now?",
@@ -20,12 +22,14 @@
   {
     "question": "On va estudiar?",
     "expect_heading": "Education",
-    "expect_text": "Rovira"
+    "expect_text": "Rovira",
+    "language": "ca"
   },
   {
     "question": "On va treballar abans?",
     "expect_heading": "Experience",
-    "expect_text": "Tennis"
+    "expect_text": "Tennis",
+    "language": "ca"
   },
   {
     "question": "What was his final-year project about?",
@@ -39,7 +43,8 @@
   },
   {
     "question": "¿Busca trabajo en remoto?",
-    "expect_heading": "Job search"
+    "expect_heading": "Job search",
+    "language": "es"
   },
   {
     "question": "Has he done any hackathons?",
@@ -48,7 +53,8 @@
   {
     "question": "Té alguna certificació de ciberseguretat?",
     "expect_heading": "Certifications",
-    "expect_text": "CyberOps"
+    "expect_text": "CyberOps",
+    "language": "ca"
   },
   {
     "question": "Has he used Cloudflare?",

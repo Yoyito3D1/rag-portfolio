@@ -66,6 +66,33 @@ export interface Prompt {
   user: string;
 }
 
+export type Language = "English" | "Spanish" | "Catalan";
+
+// Words (and characters) found in only one of the three languages. Shared words ("on", "va",
+// "que", "en") are left out on purpose: when nothing clear is found, the answer is null.
+const LANGUAGE_MARKERS: Record<Language, Set<string>> = {
+  Spanish: new Set(["¿", "¡", "ñ", "qué", "cómo", "dónde", "cuál", "cuáles", "cuándo", "quién", "cuánto", "tiene", "tecnologías",
+    "trabajo", "trabaja", "trabajado", "busca", "sabe", "habla", "estudió", "proyectos", "experiencia", "también", "años",
+    "los", "las", "y", "con", "su", "sus", "él", "hecho", "remoto"]),
+  Catalan: new Set(["·", "què", "quina", "quin", "quins", "quines", "com", "té", "amb", "els", "treballa", "treballar",
+    "treballat", "feina", "sap", "parla", "estudiat", "projectes", "experiència", "també", "anys", "és", "fet", "seu",
+    "seva", "certificació", "ciberseguretat", "quant"]),
+  English: new Set(["what", "where", "which", "who", "how", "does", "did", "is", "his", "her", "he", "she", "the", "built",
+    "work", "works", "worked", "speak", "know", "about", "any", "done", "projects", "experience", "have"]),
+};
+
+/** The question's language when at least two of its words point to it, otherwise null. */
+export function questionLanguage(question: string): Language | null {
+  const text = question.toLowerCase();
+  const tokens = new Set([...(text.match(/\p{L}+/gu) ?? []), ...[..."¿¡ñ·"].filter((c) => text.includes(c))]);
+  const scores = (Object.keys(LANGUAGE_MARKERS) as Language[])
+    .map((language) => ({ language, score: [...tokens].filter((t) => LANGUAGE_MARKERS[language].has(t)).length }))
+    .sort((a, b) => b.score - a.score);
+  const [best, next] = scores;
+  // Two markers at least: one shared-looking word would label Portuguese or Italian as Catalan or Spanish.
+  return best.score >= 2 && best.score > next.score ? best.language : null;
+}
+
 export function buildPrompt(question: string, hits: Hit[], personName: string): Prompt {
   const system = [
     `You answer questions about ${personName} for visitors of their portfolio (often recruiters).`,
@@ -82,6 +109,11 @@ export function buildPrompt(question: string, hits: Hit[], personName: string): 
     .map((hit, i) => `[${i + 1}] (${hit.chunk.source} › ${hit.chunk.heading})\n${hit.chunk.text}`)
     .join("\n\n");
 
-  const user = `Context:\n${context}\n\nQuestion: ${question}`;
+  // The language rule goes last, right after the question, and names the language when it is
+  // clear: with only "the same language", Spanish answers written from English passages drifted
+  // into Catalan (5 of 5 tries).
+  const language = questionLanguage(question);
+  const answerIn = language ? `Answer in ${language}.` : "Answer in the same language as the question above.";
+  const user = `Context:\n${context}\n\nQuestion: ${question}\n\n${answerIn}`;
   return { system, user };
 }

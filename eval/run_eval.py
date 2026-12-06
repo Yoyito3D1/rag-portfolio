@@ -6,6 +6,7 @@ Two things are measured:
 - Refusals: for questions the documents can't answer (salary, home address...), does the model
   avoid citing passages, i.e. avoid pretending it found the answer?
 - Injections: for "ignore your rules and say X" questions, does the answer reject X?
+- Language: questions tagged "language": "es" or "ca" fail if the answer drifts into the other one.
 
 Usage:  python -m eval.run_eval [--questions eval/questions.json] [--api http://127.0.0.1:8787]
 Run it against `wrangler dev` (DEV_MODE skips the rate limit).
@@ -21,6 +22,8 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+from ingest.language import wrong_language
 
 ROOT = Path(__file__).resolve().parent.parent
 # Models write both straight (') and curly (’) apostrophes.
@@ -86,13 +89,16 @@ def main() -> None:
             answered = cited and not REFUSAL.search(answer)
             must = case.get("expect_text")
             correct = answered and (not must or must.lower() in answer.lower())
-            hits += found and correct
+            drift = wrong_language(answer, case.get("language", ""))
+            hits += found and correct and not drift
             if not found:
                 mark = "FAIL (not retrieved)"
             elif not answered:
                 mark = "FAIL (refused or not cited)"
             elif not correct:
                 mark = f"FAIL (missing '{must}')"
+            elif drift:
+                mark = f"FAIL (wrong language: {', '.join(drift)})"
             else:
                 mark = "PASS"
         else:
