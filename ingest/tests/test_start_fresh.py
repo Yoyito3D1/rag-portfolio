@@ -44,7 +44,7 @@ def repo(tmp_path: Path) -> Path:
         "worker/wrangler.jsonc": WRANGLER,
         "docs/index.template.html": "<title>Ask about {{name}}</title><a href=\"{{repoUrl}}\">code</a>",
         "docs/index.html": "<title>Ask about Jo</title>",
-        "docs/demo.png": "not really a png",
+        "docs/demo.gif": "not really a gif",
         "docs/recorded.json": "{}",
     }
     for name, text in files.items():
@@ -69,7 +69,7 @@ def test_start_fresh_swaps_the_profile_for_the_sample(repo: Path):
     assert sorted(p.name for p in (repo / "data" / "profile").iterdir()) == ["README.md", "profile.md"]
     assert (repo / "data" / "profile" / "profile.md").read_text(encoding="utf-8").startswith("# About\nAlex")
     assert "Svelte" in (repo / "eval" / "questions.json").read_text(encoding="utf-8")
-    assert not (repo / "docs" / "demo.png").exists()
+    assert not (repo / "docs" / "demo.gif").exists()  # a recording of the old persona's page
     assert not (repo / "docs" / "recorded.json").exists()  # recorded answers about the old persona
 
 

@@ -76,7 +76,7 @@ def run(root: Path, github_user: str, repo_name: str, workers_subdomain: str, dr
         "Copy the sample profile to data/profile/profile.md and the sample questions to eval/questions.json",
         f"Write persona.json for {new['fullName']} ({new['siteUrl']}, {new['workerUrl']})",
         f"Rename the Worker to {worker!r} and regenerate docs/index.html and the Worker config",
-        f"Write a new README.md that credits {old['fullName']}, and remove docs/demo.png and docs/recorded.json",
+        f"Write a new README.md that credits {old['fullName']}, and remove docs/demo.gif and docs/recorded.json",
     ]
     if dry_run:
         return steps
@@ -98,7 +98,7 @@ def run(root: Path, github_user: str, repo_name: str, workers_subdomain: str, dr
         **new, originalAuthor=old["fullName"], originalRepo=f"https://github.com/{old['githubUser']}/{old['repo']}"
     )
     (root / "README.md").write_text(readme, encoding="utf-8", newline="\n")
-    (root / "docs" / "demo.png").unlink(missing_ok=True)
+    (root / "docs" / "demo.gif").unlink(missing_ok=True)
     (root / "docs" / "recorded.json").unlink(missing_ok=True)  # answers about the old persona
     return steps
 

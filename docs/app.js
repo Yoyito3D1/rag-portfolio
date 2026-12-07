@@ -91,7 +91,9 @@ async function ask(rawQuestion) {
   const question = rawQuestion.trim();
   if (!question) return;
   if (usingRecording || !corpus) {
-    if (!(await showRecorded(question))) setStatus(recording ? PICK_AN_EXAMPLE : OFFLINE, !recording);
+    if (await showRecorded(question)) return;
+    clearTrace(); // don't leave the previous answer under a different question
+    setStatus(recording ? PICK_AN_EXAMPLE : OFFLINE, !recording);
     return;
   }
   setBusy(true);
@@ -123,6 +125,16 @@ function friendlyError(status, body) {
   if (status === 429) return "That's a lot of questions! Wait a minute and ask again.";
   if (status === 400 && body?.error) return body.error; // too long / empty: the Worker explains
   return "The AI didn't answer this time (the free daily quota may be used up). Please try again later.";
+}
+
+/** Back to the state before any question: no answer, no query on the map, empty steps. */
+function clearTrace() {
+  $("answer-card").hidden = true;
+  renderVector(null);
+  if (corpus) renderMap(null); // no corpus yet (still loading, or nothing reachable): no map drawn
+  renderHits([]);
+  for (const id of ["embed-meta", "retrieve-meta", "generate-meta", "prompt-system", "prompt-user"]) $(id).textContent = "";
+  markPending(true);
 }
 
 function renderTrace(trace, recordedAt = null) {

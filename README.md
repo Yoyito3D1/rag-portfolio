@@ -10,7 +10,7 @@ retrieves (on a 2-D map of everything it knows), the exact prompt, and the cited
 
 <p align="center">
   <a href="https://yoyito3d1.github.io/rag-portfolio/">
-    <img src="docs/demo.png" width="460" alt="The demo answering 'What projects has Jon built?': a cited answer, the question's embedding, and a 2-D map of the retrieved passages">
+    <img src="docs/demo.gif" width="460" alt="The demo answering 'What projects has Jon built?': the question is typed, then a cited answer, the question's embedding, and a 2-D map of the retrieved passages appear">
   </a>
 </p>
 
@@ -93,7 +93,7 @@ be rejected. Current result: 12/12 answered, 4/4 refused, 1/1 injection rejected
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs both test suites, the type check and the
 generated-types check on every push and pull request. Those need no Cloudflare account.
 
-On `main`, an opt-in deploy job turns "edit a Markdown file and push" into a live update, with the
+On `main`, an optional deploy job turns "edit a Markdown file and push" into a live update, with the
 eval as a quality gate:
 
 ```
@@ -111,7 +111,9 @@ locally too. "Stale" means the passages or the embedding model no longer match `
 when the Markdown actually changed. The eval spends roughly 80 of the 10,000 free daily neurons per
 deploy.
 
-To turn it on:
+**This repository keeps that job switched off** and deploys by hand, through the same gate:
+`scripts/build-and-eval.sh`, then `cd worker && npx wrangler deploy` only if the eval passed, and a
+commit of `index.json` and `recorded.json` if they changed. That keeps a Cloudflare API token out of GitHub. A copy of the template can switch the job on:
 
 1. In Cloudflare → My Profile → API Tokens, create a token from the **Edit Cloudflare Workers**
    template, add the account permissions **Workers AI – Read** and **Workers AI – Edit** (the
@@ -127,7 +129,7 @@ GitHub Pages redeploys `docs/` on its own.
 The repository doubles as a template. [SETUP.md](SETUP.md) walks through getting the same page for
 your own profile on your own free GitHub and Cloudflare accounts: copy the repository, run one
 command to start from a sample profile, add a Cloudflare token and push. From then on, editing the
-Markdown in `data/profile/` and pushing is enough; CI rebuilds the index, runs the evaluation and
+Markdown in `data/profile/` and pushing is enough: with the deploy job on, CI rebuilds the index, runs the evaluation and
 deploys.
 
 ## Run it yourself
